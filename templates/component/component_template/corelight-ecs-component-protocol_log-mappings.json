@@ -5533,8 +5533,14 @@
         },
         "net_perf": {
           "properties": {
+            "crossings": {
+              "type": "integer"
+            },
             "local_entity": {
               "type": "boolean"
+            },
+            "max_val": {
+              "type": "double"
             },
             "recv_bytes": {
               "type": "integer"
