@@ -43,6 +43,11 @@ git_ingest_repo = f'{git_url_base_domain_and_schema}/{git_repository}/{git_inges
 git_ingest_sub_dir = "pipeline"
 git_templates_repo = f'{git_url_base_domain_and_schema}/{git_repository}/{git_templates_repo_name}/archive/refs/heads/{git_branch}.zip'
 git_templates_sub_dir = "templates"
+required_pack_pipeline_variables = (
+    "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_ANOMALY_DETECTION",
+    "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_YARA_CORELIGHT",
+    "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_YARA_ERROR_CORELIGHT",
+)
 script_description = f'''
 Script that builds everything necessary to convert Corelight or Zeek Logs into the Elastic Common Schema (ECS) naming standard and store them into an Elastic Stack deployment.
 The repository for this script can be found here: {script_repo}
@@ -95,6 +100,38 @@ except OSError as e:
 
 
 logger = logging.getLogger(__name__)
+
+def default_pipeline_source(pipeline_type, base_dir=None):
+    """Prefer the pipelines shipped beside this installer over upstream."""
+    base_dir = Path(base_dir or script_dir).resolve()
+    repo_name = git_ingest_repo_name if pipeline_type == "ingest" else git_logstash_repo_name
+    sub_dir = git_ingest_sub_dir if pipeline_type == "ingest" else git_logstash_sub_dir
+    bundled_repo = base_dir.parent / repo_name
+    if (bundled_repo / sub_dir).is_dir():
+        return str(bundled_repo)
+    return git_ingest_repo if pipeline_type == "ingest" else git_logstash_repo
+
+def validate_pack_pipeline_variables(directory):
+    """Reject a pipeline source that omits pack-only anomaly and YARA routes."""
+    found = set()
+    for root, _, files in os.walk(directory):
+        for filename in files:
+            file_path = os.path.join(root, filename)
+            try:
+                with open(file_path, "r", encoding="utf-8") as file:
+                    contents = file.read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            for variable in required_pack_pipeline_variables:
+                if variable in contents:
+                    found.add(variable)
+    missing = sorted(set(required_pack_pipeline_variables) - found)
+    if missing:
+        raise ValueError(
+            "Selected pipeline source is incomplete for corelight-pipeline-pack; missing "
+            f"{', '.join(missing)}. Use the bundled ecs-mapping or "
+            "ecs-logstash-mappings directory beside ecs-templates."
+        )
 
 def arg_path_and_exists(path):
     path = Path(path)
@@ -200,14 +237,19 @@ def es_export_to_elastic( session, baseURI, req_uri=None, req_resource_name=None
         check_status_code = check_request_status_code(response, code=response_code, display_error=False)
         if check_status_code == 200:
             logger.debug(f"{req_resource_name} uploaded successfully")
-            return
+            return True
         elif ignore_status_codes and check_status_code in ignore_status_codes:
             logger.debug(f"{req_resource_name} response ignored with status code '{response_code}' and response '{response_text}'")
-            return
+            return True
         elif check_status_code in (400, 409):
             logger.error(f"Error uploading '{req_resource_name}' to '{uri}' with status code '{response_code}' and response '{response_text}'")
         else:
             logger.error(f"Error uploading. '{req_resource_name}' to '{uri}' with status code '{response_code}' and response '{response_text}'")
+    raise RuntimeError(
+        f"Failed to upload required Elasticsearch resource '{req_resource_name}' "
+        f"to '{uri}' after {retry} attempt(s); last status code was "
+        f"'{response.status_code if response is not None else 'unavailable'}'"
+    )
 
 def get_elasticsearch_connection_config():
     """Return a baseURI and session"""
@@ -624,6 +666,7 @@ def var_replace_prompt(use_templates=False, use_pipelines=False, Final_Pipelines
     VAR_CL_DS_PREFIX_PROTOCOL_LOG = "corelight"
     VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict = {
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_CONN": "conn",
+        "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_ANOMALY_DETECTION": "anomaly_detection",
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_DNS": "dns",
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_FILES": "files",
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_HTTP": "http",
@@ -634,6 +677,8 @@ def var_replace_prompt(use_templates=False, use_pipelines=False, Final_Pipelines
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_SYSLOG": "syslog",
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_VARIOUS": "various",
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_WEIRD": "weird",
+        "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_YARA_CORELIGHT": "yara_corelight",
+        "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_YARA_ERROR_CORELIGHT": "yara_error_corelight",
         "VAR_CL_DS_SUFFIX_PROTOCOL_LOG_X509": "x509"
     }
     VAR_CL_DS_NAMESPACE_PROTOCOL_LOG = "default"
@@ -693,6 +738,7 @@ def var_replace_prompt(use_templates=False, use_pipelines=False, Final_Pipelines
     # Set Index Patterns after choice to use custom index names
     VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_dict = {
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_CONN": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_CONN")}-*',
+        "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_ANOMALY_DETECTION": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_ANOMALY_DETECTION")}-*',
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_DNS": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_DNS")}-*',
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_FILES": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_FILES")}-*',
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_HTTP": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_HTTP")}-*',
@@ -703,6 +749,8 @@ def var_replace_prompt(use_templates=False, use_pipelines=False, Final_Pipelines
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_SYSLOG": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_SYSLOG")}-*',
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_VARIOUS": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_VARIOUS")}-*',
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_WEIRD": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_WEIRD")}-*',
+        "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_YARA_CORELIGHT": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_YARA_CORELIGHT")}-*',
+        "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_YARA_ERROR_CORELIGHT": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_YARA_ERROR_CORELIGHT")}-*',
         "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_X509": f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}.{VAR_CL_DS_SUFFIX_PROTOCOL_LOG_dict.get("VAR_CL_DS_SUFFIX_PROTOCOL_LOG_X509")}-*',
     }
     VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG = f'{VAR_CL_DS_TYPE_PROTOCOL_LOG}-{VAR_CL_DS_PREFIX_PROTOCOL_LOG}'
@@ -923,14 +971,15 @@ def main():
 
             # Source Pipeline
             # Get source from user
+            packaged_pipeline_source = default_pipeline_source(pipeline_type)
             pipeline_source = input(f"\nHow will you source the {pipeline_type} pipelines?"
                                     f"\n  - Download git zip of repository. Requires the full URL. ({git_pipeline_repo})"
                                     f"\n  - Local zip path of a repistory. Requires the full path ending in .zip"
                                     f"\n  - Local path or git clone. Requires the full path"
-                                    f"\nEnter the url, path, or press enter for '{git_pipeline_repo}': ")
+                                    f"\nEnter the url, path, or press enter for '{packaged_pipeline_source}': ")
             # Use default if no input
             if not pipeline_source:
-                pipeline_source = git_pipeline_repo
+                pipeline_source = packaged_pipeline_source
             if pipeline_source.startswith('http'):
                 proxy = input( f"\nEnter proxy URL if desired (leave empty, press enter, if not using a proxy): " )
                 if proxy:
@@ -950,6 +999,7 @@ def main():
             pipeline_source_directory =  source_repository(pipeline_source, repo_type=pipeline_type, proxy=proxy, ssl_verify=ssl_verify)
             pipeline_source_directory = os.path.join(pipeline_source_directory, pipeline_sub_dir)
             logger.debug(f"Using {pipeline_source_directory} as the source for the {pipeline_type} pipelines.")
+            validate_pack_pipeline_variables(pipeline_source_directory)
 
             # Copy all sourced files to temporary directory
             copy_configs(src=pipeline_source_directory, dest=Final_Pipelines_Dir, ignore_file_extensions=['.disabled'])
@@ -1095,5 +1145,3 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\n\nInstallation aborted.")
         sys.exit(1)
-else:
-    main()
