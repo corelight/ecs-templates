@@ -1,0 +1,36 @@
+{
+  "_meta": {
+    "description": "Corelight ECS template for exported anomaly and first_seen records"
+  },
+  "version": 2026082701,
+  "composed_of": [
+    "corelight-ecs-component-labels.corelight-addition-mappings",
+    "corelight-ecs-component-labels.etl-addition-mappings",
+    "corelight-ecs-component-protocol_log-aliases",
+    "corelight-ecs-component-protocol_log-base-settings",
+    "corelight-ecs-component-protocol_log-ilm-settings",
+    "corelight-ecs-component-protocol_log-mappings",
+    "corelight-ecs-component-protocol_log-anomaly_detection-mappings",
+    "corelight-ecs-component-protocol_log-aliases@custom",
+    "corelight-ecs-component-protocol_log-base-settings@custom",
+    "corelight-ecs-component-protocol_log-ilm-settings@custom",
+    "corelight-ecs-component-protocol_log-mappings@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-aliases@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-base-settings@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-ilm-settings@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-mappings@custom"
+  ],
+  "data_stream": {},
+  "ignore_missing_component_templates": [
+    "corelight-ecs-component-protocol_log-aliases@custom",
+    "corelight-ecs-component-protocol_log-base-settings@custom",
+    "corelight-ecs-component-protocol_log-ilm-settings@custom",
+    "corelight-ecs-component-protocol_log-mappings@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-aliases@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-base-settings@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-ilm-settings@custom",
+    "corelight-ecs-component-protocol_log-anomaly_detection-mappings@custom"
+  ],
+  "index_patterns": [ "VAR_CL_DS_INDEX_PATTERN_PROTOCOL_LOG_ANOMALY_DETECTION" ],
+  "priority": VAR_CL_DS_INDEX_PRIORITY_PROTOCOL_LOG
+}

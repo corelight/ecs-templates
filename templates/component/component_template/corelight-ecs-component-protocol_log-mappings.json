@@ -2,7 +2,7 @@
   "_meta": {
     "description": "Corelight ECS Templates. For technical issues, questions, and documentation see https://github.com/corelight/ecs-templates"
   },
-  "version": 2023120101,
+  "version": 2026082602,
   "template": {
     "settings": {
       "index": {
@@ -123,43 +123,6 @@
         "@version": {
           "ignore_above": 1024,
           "type": "keyword"
-        },
-        "anomaly": {
-          "properties": {
-          "entity": {
-              "ignore_above": 32000,
-              "type": "keyword"
-            },
-            "original_entity": {
-              "ignore_above": 32000,
-              "type": "keyword"
-            },
-            "entity_training_items": {
-              "ignore_above": 32000,
-              "type": "keyword"
-            },
-            "item_assoc_entities": {
-              "ignore_above": 32000,
-              "type": "keyword"
-            },
-            "item": {
-              "ignore_above": 32000,
-              "type": "keyword"
-            },
-            "item_score": {
-              "type": "float"
-            },
-            "item_assoc_entities_similarity": {
-              "type": "float"
-            },
-            "ignorable": {
-              "type": "boolean"
-            },
-            "anomaly_type": {
-              "ignore_above": 32000,
-              "type": "keyword"
-            }
-          }
         },
         "bacnet": {
           "properties": {
@@ -743,6 +706,32 @@
             "spcap_url": {
               "type": "keyword"
             },
+            "orig_inst": {
+              "properties": {
+                "az": { "type": "keyword" },
+                "id": { "type": "keyword" },
+                "name": { "type": "keyword" },
+                "org_id": { "type": "keyword" },
+                "orig_id": { "type": "keyword" },
+                "profile": { "type": "keyword" },
+                "sg_ids": { "type": "keyword" },
+                "subnet_id": { "type": "keyword" },
+                "vpc_id": { "type": "keyword" }
+              }
+            },
+            "resp_inst": {
+              "properties": {
+                "az": { "type": "keyword" },
+                "id": { "type": "keyword" },
+                "name": { "type": "keyword" },
+                "org_id": { "type": "keyword" },
+                "orig_id": { "type": "keyword" },
+                "profile": { "type": "keyword" },
+                "sg_ids": { "type": "keyword" },
+                "subnet_id": { "type": "keyword" },
+                "vpc_id": { "type": "keyword" }
+              }
+            },
             "id": {
               "properties": {
                 "orig_h_name": {
@@ -851,13 +840,13 @@
                 "capture_metadata_vpc_vpc_id": {
                   "type": "keyword"
                 },
-                "corelight.cloud.capture_source": {
+                "capture_source": {
                   "type": "keyword"
                 },
                 "orig_inst_sg_ids": {
                   "type": "keyword"
                 },
-                "cloud.orig_inst_subnet_id": {
+                "orig_inst_subnet_id": {
                   "type": "keyword"
                 },
                 "orig_inst_name": {
@@ -873,6 +862,15 @@
                   "type": "keyword"
                 },
                 "orig_inst_id":{
+                  "type": "keyword"
+                },
+                "resp_inst_sg_ids": {
+                  "type": "keyword"
+                },
+                "resp_inst_subnet_id": {
+                  "type": "keyword"
+                },
+                "resp_inst_profile": {
                   "type": "keyword"
                 }
               }
@@ -2808,8 +2806,27 @@
             }
           }
         },
+        "intel": {
+          "properties": {
+            "file_description": { "type": "keyword" },
+            "matched": { "type": "keyword" },
+            "seen": {
+              "properties": {
+                "indicator": { "type": "keyword" },
+                "indicator_type": { "type": "keyword" },
+                "node": { "type": "keyword" },
+                "sources": { "type": "keyword" },
+                "where": { "type": "keyword" }
+              }
+            }
+          }
+        },
         "host": {
           "properties": {
+            "address": {
+              "ignore_above": 1024,
+              "type": "keyword"
+            },
             "architecture": {
               "ignore_above": 4096,
               "type": "keyword"
@@ -2860,8 +2877,24 @@
               "ignore_above": 9192,
               "type": "keyword"
             },
+            "manufacturer": {
+              "type": "keyword"
+            },
+            "model": {
+              "type": "keyword"
+            },
+            "os": {
+              "properties": {
+                "build": { "type": "keyword" },
+                "name": { "type": "keyword" },
+                "version": { "type": "keyword" }
+              }
+            },
             "port": {
               "type": "long"
+            },
+            "serial_number": {
+              "type": "keyword"
             },
             "type": {
               "ignore_above": 4096,
@@ -4105,6 +4138,9 @@
               },
               "type": "keyword"
             },
+            "gid": {
+              "type": "keyword"
+            },
             "id": {
               "type": "keyword"
             },
@@ -4136,6 +4172,9 @@
                   "type": "text"
                 }
               },
+              "type": "keyword"
+            },
+            "signature_id": {
               "type": "keyword"
             },
             "uuid": {
@@ -5346,6 +5385,17 @@
                 "metadata_original": {
                   "ignore_above": 12192,
                   "type": "keyword"
+                },
+                "references": {
+                  "ignore_above": 8192,
+                  "type": "keyword"
+                },
+                "rule": {
+                  "type": "wildcard"
+                },
+                "xff": {
+                  "ignore_above": 8192,
+                  "type": "keyword"
                 }
               }
             },
@@ -5360,6 +5410,23 @@
             },
             "pcap_count": {
               "type": "long"
+            },
+            "packet": {
+              "type": "wildcard"
+            },
+            "payload": {
+              "type": "wildcard"
+            },
+            "payload_printable": {
+              "type": "wildcard"
+            },
+            "references": {
+              "ignore_above": 8192,
+              "type": "keyword"
+            },
+            "xff": {
+              "ignore_above": 8192,
+              "type": "keyword"
             }
           }
         },
@@ -6239,7 +6306,3 @@
     }
   }
 }
-
-
-
-

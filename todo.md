@@ -49,7 +49,7 @@ pip3 install requests # if not wanting to maintain requests via packager manager
 ## Priority 2
 - [ ] ja4 fields https://github.com/FoxIO-LLC/ja4/tree/main/zeek
 - [ ] suricata logs
-    - [ ] add payload field for suricata_corelight into logstash and the field to index/component template
+    - [x] add payload, payload_printable, and packet fields for suricata_corelight to the Logstash/direct ingest paths and explicit component mappings
       ```
         if [typeoflogsfield] {
           ruby {
