@@ -712,7 +712,6 @@
                 "id": { "type": "keyword" },
                 "name": { "type": "keyword" },
                 "org_id": { "type": "keyword" },
-                "orig_id": { "type": "keyword" },
                 "profile": { "type": "keyword" },
                 "sg_ids": { "type": "keyword" },
                 "subnet_id": { "type": "keyword" },
@@ -725,7 +724,6 @@
                 "id": { "type": "keyword" },
                 "name": { "type": "keyword" },
                 "org_id": { "type": "keyword" },
-                "orig_id": { "type": "keyword" },
                 "profile": { "type": "keyword" },
                 "sg_ids": { "type": "keyword" },
                 "subnet_id": { "type": "keyword" },
@@ -862,15 +860,6 @@
                   "type": "keyword"
                 },
                 "orig_inst_id":{
-                  "type": "keyword"
-                },
-                "resp_inst_sg_ids": {
-                  "type": "keyword"
-                },
-                "resp_inst_subnet_id": {
-                  "type": "keyword"
-                },
-                "resp_inst_profile": {
                   "type": "keyword"
                 }
               }

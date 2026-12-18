@@ -101,18 +101,8 @@ except OSError as e:
 
 logger = logging.getLogger(__name__)
 
-def default_pipeline_source(pipeline_type, base_dir=None):
-    """Prefer the pipelines shipped beside this installer over upstream."""
-    base_dir = Path(base_dir or script_dir).resolve()
-    repo_name = git_ingest_repo_name if pipeline_type == "ingest" else git_logstash_repo_name
-    sub_dir = git_ingest_sub_dir if pipeline_type == "ingest" else git_logstash_sub_dir
-    bundled_repo = base_dir.parent / repo_name
-    if (bundled_repo / sub_dir).is_dir():
-        return str(bundled_repo)
-    return git_ingest_repo if pipeline_type == "ingest" else git_logstash_repo
-
 def validate_pack_pipeline_variables(directory):
-    """Reject a pipeline source that omits pack-only anomaly and YARA routes."""
+    """Warn when a pipeline source predates the anomaly and YARA index routes."""
     found = set()
     for root, _, files in os.walk(directory):
         for filename in files:
@@ -127,10 +117,10 @@ def validate_pack_pipeline_variables(directory):
                     found.add(variable)
     missing = sorted(set(required_pack_pipeline_variables) - found)
     if missing:
-        raise ValueError(
-            "Selected pipeline source is incomplete for corelight-pipeline-pack; missing "
-            f"{', '.join(missing)}. Use the bundled ecs-mapping or "
-            "ecs-logstash-mappings directory beside ecs-templates."
+        logger.warning(
+            f"Selected pipeline source does not reference {', '.join(missing)}. "
+            "It may be older than these templates; anomaly and YARA logs will not "
+            "be routed to their dedicated indices."
         )
 
 def arg_path_and_exists(path):
@@ -971,15 +961,14 @@ def main():
 
             # Source Pipeline
             # Get source from user
-            packaged_pipeline_source = default_pipeline_source(pipeline_type)
             pipeline_source = input(f"\nHow will you source the {pipeline_type} pipelines?"
                                     f"\n  - Download git zip of repository. Requires the full URL. ({git_pipeline_repo})"
                                     f"\n  - Local zip path of a repistory. Requires the full path ending in .zip"
                                     f"\n  - Local path or git clone. Requires the full path"
-                                    f"\nEnter the url, path, or press enter for '{packaged_pipeline_source}': ")
+                                    f"\nEnter the url, path, or press enter for '{git_pipeline_repo}': ")
             # Use default if no input
             if not pipeline_source:
-                pipeline_source = packaged_pipeline_source
+                pipeline_source = git_pipeline_repo
             if pipeline_source.startswith('http'):
                 proxy = input( f"\nEnter proxy URL if desired (leave empty, press enter, if not using a proxy): " )
                 if proxy:
@@ -1144,4 +1133,8 @@ if __name__ == "__main__":
         sys.exit(0)
     except KeyboardInterrupt:
         print("\n\nInstallation aborted.")
+        sys.exit(1)
+    except RuntimeError as e:
+        logger.error(e)
+        print(f"\n\nInstallation failed: {e}\nResources uploaded before this error remain in Elasticsearch; fix the cause and re-run the installer to complete the install.")
         sys.exit(1)
