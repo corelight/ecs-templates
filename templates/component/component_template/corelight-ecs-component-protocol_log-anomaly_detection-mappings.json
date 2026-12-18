@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "description": "Official exported Corelight anomaly.log and first_seen.log field mappings"
+  },
+  "version": 2026082702,
+  "template": {
+    "settings": {
+      "index": {
+        "analysis": {
+          "analyzer": {
+            "es_stk_analyzer": {
+              "char_filter": [
+                "whitespace_no_way"
+              ],
+              "filter": [
+                "trim",
+                "lowercase",
+                "max_token_truncate"
+              ],
+              "tokenizer": "keyword",
+              "type": "custom"
+            }
+          },
+          "char_filter": {
+            "whitespace_no_way": {
+              "pattern": "(\\s)+",
+              "replacement": "$1",
+              "type": "pattern_replace"
+            }
+          },
+          "filter": {
+            "max_token_truncate": {
+              "length": "32766",
+              "type": "truncate"
+            }
+          }
+        }
+      }
+    },
+    "mappings": {
+      "properties": {
+        "anomaly": {
+          "properties": {
+            "use_case": { "type": "keyword", "ignore_above": 32000 },
+            "use_case_description": { "type": "keyword", "ignore_above": 32000, "fields": { "security": { "type": "text", "analyzer": "es_stk_analyzer" } } },
+            "entity": { "type": "keyword", "ignore_above": 32000 },
+            "original_entity": { "type": "keyword", "ignore_above": 32000 },
+            "entity_training_items": { "type": "keyword", "ignore_above": 32000 },
+            "item": { "type": "keyword", "ignore_above": 32000 },
+            "item_score": { "type": "double" },
+            "item_assoc_entities": { "type": "keyword", "ignore_above": 32000 },
+            "item_assoc_entities_similarity": { "type": "double" },
+            "ignorable": { "type": "boolean" },
+            "history_days": { "type": "integer" },
+            "history": { "type": "double" },
+            "first_seen_type": { "type": "keyword", "ignore_above": 1024 },
+            "nn1_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn1_entity_similarity": { "type": "double" },
+            "nn1_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn1_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn2_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn2_entity_similarity": { "type": "double" },
+            "nn2_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn2_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn3_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn3_entity_similarity": { "type": "double" },
+            "nn3_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn3_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn4_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn4_entity_similarity": { "type": "double" },
+            "nn4_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn4_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn5_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn5_entity_similarity": { "type": "double" },
+            "nn5_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn5_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn6_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn6_entity_similarity": { "type": "double" },
+            "nn6_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn6_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn7_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn7_entity_similarity": { "type": "double" },
+            "nn7_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn7_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn8_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn8_entity_similarity": { "type": "double" },
+            "nn8_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn8_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn9_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn9_entity_similarity": { "type": "double" },
+            "nn9_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn9_pred_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn10_entities": { "type": "keyword", "ignore_above": 32000 },
+            "nn10_entity_similarity": { "type": "double" },
+            "nn10_train_items": { "type": "keyword", "ignore_above": 32000 },
+            "nn10_pred_items": { "type": "keyword", "ignore_above": 32000 }
+          }
+        }
+      }
+    }
+  }
+}

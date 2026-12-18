@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "description": "Explicit mappings shared by Corelight yara_corelight and yara_error_corelight data streams"
+  },
+  "version": 2026082601,
+  "template": {
+    "mappings": {
+      "properties": {
+        "rule": {
+          "properties": {
+            "namespace": { "type": "keyword", "ignore_above": 1024 },
+            "tags": { "type": "keyword", "ignore_above": 1024 }
+          }
+        },
+        "yara": {
+          "properties": {
+            "archive_path": { "type": "wildcard" },
+            "file_matches": { "type": "long" },
+            "match_meta": { "type": "keyword", "ignore_above": 8191 },
+            "source": { "type": "keyword", "ignore_above": 1024 },
+            "error": {
+              "properties": {
+                "code": { "type": "keyword", "ignore_above": 1024 },
+                "reason": { "type": "wildcard" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
